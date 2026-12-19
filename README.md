@@ -57,3 +57,7 @@ This release preserves keep-alive remote browser sessions between serverless API
 ## V10.6.2 Browserbase CDP persistence fix
 
 The browser API no longer closes the remote Browserbase browser after each request. It stops only the local Playwright driver and preserves the keep-alive session between Vercel invocations. The Stop Session action explicitly requests remote release. The frontend placeholder no longer implies the API key is missing before an attempt.
+
+## V10.6.3 — Playwright Linux runtime dependency
+
+This release includes `api/lib/libatomic.so.1` and configures `LD_LIBRARY_PATH` before Playwright starts. The Vercel Python function configuration explicitly includes `api/lib/**`. After deployment, `/api/health` reports `playwright_libatomic_bundled` so you can confirm the shared library was packaged.

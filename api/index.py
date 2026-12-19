@@ -1,13 +1,21 @@
 from __future__ import annotations
 import ipaddress, os, re, socket, tempfile, shutil
 from pathlib import Path
+
+# Playwright ships a Node driver that dynamically loads libatomic.so.1.
+# Vercel Python functions may not include this OS library, so bundle a
+# compatible x86_64 copy under api/lib and expose it to child processes.
+_BUNDLED_LIB_DIR = Path(__file__).resolve().parent / "lib"
+if _BUNDLED_LIB_DIR.is_dir():
+    _old_ld = os.environ.get("LD_LIBRARY_PATH", "")
+    os.environ["LD_LIBRARY_PATH"] = str(_BUNDLED_LIB_DIR) + (os.pathsep + _old_ld if _old_ld else "")
 from urllib.parse import urlparse
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
-app = FastAPI(title="Universal Video Downloader Vercel API", version="10.6.2")
+app = FastAPI(title="Universal Video Downloader Vercel API", version="10.6.3")
 # Temporary per-invocation file ceiling. The response is streamed, avoiding
 # Vercel's non-streamed 4.5 MB response-body ceiling. Runtime remains limited.
 MAX_FILE_BYTES = 512 * 1024 * 1024
@@ -50,11 +58,13 @@ def health():
         ytdlp = getattr(yt_dlp.version, "__version__", "unknown")
     except Exception:
         ytdlp = "not installed"
-    return {"ok": True, "app_version": "10.6.2", "edition": "Vercel serverless",
+    return {"ok": True, "app_version": "10.6.3", "edition": "Vercel serverless",
             "yt_dlp": ytdlp, "max_file_mb": MAX_FILE_BYTES // (1024 * 1024),
             "max_function_seconds": MAX_FUNCTION_SECONDS, "download_delivery": "streamed response",
             "permanent_video_storage": False,
             "browser_provider_configured": bool(os.environ.get("BROWSERBASE_API_KEY")),
+            "playwright_libatomic_bundled": (_BUNDLED_LIB_DIR / "libatomic.so.1").is_file(),
+            "playwright_driver_library_path": str(_BUNDLED_LIB_DIR),
             "tiktok": "yt-dlp extraction attempted; availability depends on Vercel network access and source requirements"}
 
 
