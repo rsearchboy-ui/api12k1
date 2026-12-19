@@ -47,3 +47,13 @@ The Browserbase API key is read only by the Vercel backend. The session connecti
 ## V10.6.1 Browserbase session fix
 
 The cloud browser now releases sessions using Browserbase's supported session update endpoint (`POST /v1/sessions/{id}` with `status: REQUEST_RELEASE`). The previous `/stop` route returned 404. Keep `BROWSERBASE_API_KEY` configured as a server-side Vercel environment variable, then redeploy.
+
+
+## V10.6.2 Browserbase connection fix
+
+This release preserves keep-alive remote browser sessions between serverless API requests. It no longer closes the remote CDP browser after each navigation/collection request. Use Stop Session to request release.
+
+
+## V10.6.2 Browserbase CDP persistence fix
+
+The browser API no longer closes the remote Browserbase browser after each request. It stops only the local Playwright driver and preserves the keep-alive session between Vercel invocations. The Stop Session action explicitly requests remote release. The frontend placeholder no longer implies the API key is missing before an attempt.

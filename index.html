@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101820"><title>Universal Video Downloader — Vercel Edition</title><link rel="stylesheet" href="/style.css"></head>
 <body><div class="shell">
-<header><div><div class="eyebrow">VERCEL SERVERLESS EDITION · V10.6.0</div><h1>Universal Video Downloader</h1><p>Sequential downloads · channel link collection · temporary server processing</p></div><span class="pill" id="health">Checking API…</span></header>
+<header><div><div class="eyebrow">VERCEL SERVERLESS EDITION · V10.6.2</div><h1>Universal Video Downloader</h1><p>Sequential downloads · channel link collection · temporary server processing</p></div><span class="pill" id="health">Checking API…</span></header>
 <nav class="tabs"><button class="tab active" data-tab="downloader">Downloader</button><button class="tab" data-tab="viewer">URL viewer</button><button class="tab" data-tab="cloudBrowser">Cloud browser</button><button class="tab" data-tab="collector">Link collector</button><button class="tab" data-tab="diagnostics">Diagnostics</button></nav>
 <section id="downloader" class="panel tab-panel active"><div class="head"><div><h2>Sequential downloader</h2><p>Paste one URL per line. Each supported item is processed one at a time.</p></div><span class="tag">MAX 100 URLS</span></div>
 <textarea id="urls" placeholder="Paste video URLs here — one per line"></textarea>
@@ -19,7 +19,7 @@
 <div class="preview-tools"><input id="cloudBrowserUrl" type="url" placeholder="https://www.tiktok.com/@username" value="https://www.tiktok.com/"><button id="cloudBrowserStart" class="primary">Open in cloud browser</button></div>
 <div class="controls"><button id="cloudBrowserGo" class="secondary" disabled>Go to URL</button><button id="cloudBrowserScroll" class="secondary" disabled>Scroll down + collect</button><button id="cloudBrowserCollect" class="primary" disabled>Collect visible links</button><button id="cloudBrowserStop" class="secondary" disabled>Stop session</button></div>
 <div class="summary"><span id="cloudBrowserState">Not connected</span><span id="cloudBrowserPage">No page loaded</span></div>
-<div id="cloudBrowserFrame" class="cloud-browser-frame"><div class="empty">Configure BROWSERBASE_API_KEY in Vercel, then open a URL here. The actual browser runs in a hosted browser session.</div></div>
+<div id="cloudBrowserFrame" class="cloud-browser-frame"><div class="empty">Browser session not started. Configure BROWSERBASE_API_KEY only if the server reports that it is missing, then open a URL here.</div></div>
 <h3>Collected TikTok video URLs</h3><div class="controls"><button id="cloudBrowserCopy" class="primary" disabled>Copy links</button><button id="cloudBrowserExport" class="secondary" disabled>Export TXT</button><button id="cloudBrowserClear" class="secondary">Clear links</button></div>
 <div id="cloudBrowserLinks" class="queue"><div class="empty">No links collected yet.</div></div>
 <p class="note">The cloud browser requires a Browserbase account and API key. Add BROWSERBASE_API_KEY in Vercel → Project Settings → Environment Variables, then redeploy. TikTok may still require login or block automated/cloud traffic. Only links exposed in the loaded page DOM are collected; this does not bypass access controls.</p></section>

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
-app = FastAPI(title="Universal Video Downloader Vercel API", version="10.6.0")
+app = FastAPI(title="Universal Video Downloader Vercel API", version="10.6.2")
 # Temporary per-invocation file ceiling. The response is streamed, avoiding
 # Vercel's non-streamed 4.5 MB response-body ceiling. Runtime remains limited.
 MAX_FILE_BYTES = 512 * 1024 * 1024
@@ -50,7 +50,7 @@ def health():
         ytdlp = getattr(yt_dlp.version, "__version__", "unknown")
     except Exception:
         ytdlp = "not installed"
-    return {"ok": True, "app_version": "10.6.0", "edition": "Vercel serverless",
+    return {"ok": True, "app_version": "10.6.2", "edition": "Vercel serverless",
             "yt_dlp": ytdlp, "max_file_mb": MAX_FILE_BYTES // (1024 * 1024),
             "max_function_seconds": MAX_FUNCTION_SECONDS, "download_delivery": "streamed response",
             "permanent_video_storage": False,
@@ -173,16 +173,33 @@ def browserbase_request(method: str, path: str, payload=None):
 
 def with_remote_page(connect_url: str):
     if not connect_url or not connect_url.startswith("wss://") or "browserbase" not in connect_url:
-        raise HTTPException(400, "Invalid remote browser connection.")
-    try:
-        from playwright.sync_api import sync_playwright
-        p = sync_playwright().start()
-        browser = p.chromium.connect_over_cdp(connect_url, timeout=25000)
-        context = browser.contexts[0] if browser.contexts else browser.new_context()
-        page = context.pages[0] if context.pages else context.new_page()
-        return p, browser, page
-    except Exception as exc:
-        raise HTTPException(502, "Could not connect to remote browser: " + str(exc)[:400])
+        raise HTTPException(400, "Invalid remote browser connection URL.")
+    from playwright.sync_api import sync_playwright
+    last_error = None
+    for attempt in range(2):
+        p = None
+        try:
+            p = sync_playwright().start()
+            browser = p.chromium.connect_over_cdp(connect_url, timeout=45000)
+            context = browser.contexts[0] if browser.contexts else browser.new_context()
+            page = context.pages[0] if context.pages else context.new_page()
+            return p, browser, page
+        except Exception as exc:
+            last_error = exc
+            if p:
+                try:
+                    p.stop()
+                except Exception:
+                    pass
+            if attempt == 0:
+                import time
+                time.sleep(1.5)
+    raise HTTPException(
+        502,
+        "Could not attach to the Browserbase CDP session after 2 attempts. "
+        "The remote session may have expired, been released, or its CDP connection "
+        "was closed. Start a new browser session and try again. Details: " + str(last_error)[:350]
+    )
 
 
 def visible_tiktok_links(page):
@@ -245,11 +262,9 @@ def browser_start(body: BrowserStartRequest):
             pass
         raise HTTPException(502, "Could not open page in cloud browser: " + str(exc)[:500])
     finally:
-        if browser:
-            try:
-                browser.close()
-            except Exception:
-                pass
+        # Keep the remote Browserbase session alive across Vercel invocations.
+        # Stop only this request's local Playwright driver; release the remote
+        # session explicitly through /browser/stop.
         if p:
             try:
                 p.stop()
@@ -271,9 +286,8 @@ def browser_navigate(body: BrowserActionRequest):
     except HTTPException: raise
     except Exception as exc: raise HTTPException(502, str(exc)[:500])
     finally:
-        if browser:
-            try: browser.close()
-            except Exception: pass
+        # Disconnect this invocation's local Playwright driver without closing
+        # the keep-alive remote Browserbase session.
         if p:
             try: p.stop()
             except Exception: pass
@@ -290,9 +304,8 @@ def browser_collect(body: BrowserActionRequest):
     except HTTPException: raise
     except Exception as exc: raise HTTPException(502, str(exc)[:500])
     finally:
-        if browser:
-            try: browser.close()
-            except Exception: pass
+        # Disconnect this invocation's local Playwright driver without closing
+        # the keep-alive remote Browserbase session.
         if p:
             try: p.stop()
             except Exception: pass
@@ -311,9 +324,8 @@ def browser_scroll(body: BrowserActionRequest):
     except HTTPException: raise
     except Exception as exc: raise HTTPException(502, str(exc)[:500])
     finally:
-        if browser:
-            try: browser.close()
-            except Exception: pass
+        # Disconnect this invocation's local Playwright driver without closing
+        # the keep-alive remote Browserbase session.
         if p:
             try: p.stop()
             except Exception: pass
