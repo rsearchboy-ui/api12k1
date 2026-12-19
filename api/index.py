@@ -120,9 +120,16 @@ def download(url: str = Query(..., min_length=8, max_length=4096)):
     tempdir = Path(tempfile.mkdtemp(prefix="uvd_"))
     try:
         import yt_dlp
-        # Prefer a single-file progressive stream to avoid requiring FFmpeg
-        # for separate audio/video merging in the Vercel runtime.
-        opts = {**ydl_options(), "format": "best[ext=mp4][vcodec!=none][acodec!=none]/best[vcodec!=none][acodec!=none]",
+        # Prefer browser-friendly H.264 + AAC in MP4. Some sources label H.264
+        # as avc1 and AAC as mp4a. Keep progressive single-file fallbacks so
+        # the Vercel function does not need FFmpeg to merge separate streams.
+        codec_format = (
+            "best[ext=mp4][vcodec^=avc1][acodec^=mp4a]/"
+            "best[ext=mp4][vcodec^=avc1][acodec!=none]/"
+            "best[ext=mp4][vcodec!=none][acodec!=none]/"
+            "best[vcodec!=none][acodec!=none]"
+        )
+        opts = {**ydl_options(), "format": codec_format,
                 "outtmpl": str(tempdir / "%(title).80B.%(ext)s"),
                 "restrictfilenames": True, "trim_file_name": 90,
                 "max_filesize": MAX_FILE_BYTES, "continuedl": False, "nopart": True}
@@ -139,7 +146,9 @@ def download(url: str = Query(..., min_length=8, max_length=4096)):
         name = re.sub(r'[^A-Za-z0-9._ -]+', '_', path.name)[:150] or "video.mp4"
         size = path.stat().st_size
         headers = {"Content-Disposition": f'attachment; filename="{name}"',
-                   "Content-Length": str(size), "Cache-Control": "no-store"}
+                   "Content-Length": str(size), "Cache-Control": "no-store",
+                   "X-Video-Container": path.suffix.lower().lstrip("."),
+                   "X-Video-Codec-Selection": "H264-AAC-preferred; source-codec-fallback-possible"}
         cleanup = BackgroundTask(shutil.rmtree, tempdir, ignore_errors=True)
         return StreamingResponse(file_chunks(path), media_type="application/octet-stream",
                                  headers=headers, background=cleanup)

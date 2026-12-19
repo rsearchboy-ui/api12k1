@@ -306,9 +306,18 @@ def run_download(job_id):
         # yt-dlp reads the locally installed Chrome profile cookies; no cookies are exported or uploaded.
         opts["cookiesfrombrowser"]=("chrome",)
     quality,mode=job["quality"],job["mode"]
-    if quality=="best": opts["format"]="bestvideo*+bestaudio/best"
+    # Prefer H.264 video + AAC audio for broad Windows/browser playback.
+    # Separate-stream merging uses the locally installed FFmpeg; fallback keeps
+    # downloads working for sources that do not offer H.264/AAC.
+    if quality=="best":
+        opts["format"]=("bestvideo*[vcodec^=avc1]+bestaudio[acodec^=mp4a]/"
+                        "best[ext=mp4][vcodec^=avc1][acodec^=mp4a]/"
+                        "bestvideo*+bestaudio/best")
     elif quality in ("1080","720","480","360"):
-        opts["format"]=f"bestvideo[height<={quality}]+bestaudio/best[height<={quality}]/best"
+        opts["format"]=(f"bestvideo[height<={quality}][vcodec^=avc1]+bestaudio[acodec^=mp4a]/"
+                        f"best[height<={quality}][ext=mp4][vcodec^=avc1][acodec^=mp4a]/"
+                        f"bestvideo[height<={quality}]+bestaudio/best[height<={quality}]/best")
+    opts["merge_output_format"]="mp4"
     if mode in ("audio","both"):
         opts["postprocessors"]=[{"key":"FFmpegExtractAudio","preferredcodec":"mp3","preferredquality":"192"}]
         if mode=="both": opts["keepvideo"]=True
